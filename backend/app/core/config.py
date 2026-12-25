@@ -64,5 +64,18 @@ class Settings(BaseSettings):
         "http://localhost:5173",
     ]
 
+        # GitHub OAuth
+    GITHUB_CLIENT_ID: str
+    GITHUB_CLIENT_SECRET: str
+
+    GITHUB_OAUTH_REDIRECT_URI: str = (
+        "http://localhost:8000/api/v1/auth/github/callback"
+    )
+
+    # Application JWT
+    JWT_SECRET_KEY: str
+    JWT_ALGORITHM: str = "HS256"
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7
+
 
 settings = Settings()

@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.api.routes import health, github, repositories
+from app.api.routes import health, github, repositories, auth
 
 
 app = FastAPI(
@@ -30,6 +30,11 @@ app.include_router(
 
 app.include_router(
     repositories.router,
+    prefix="/api/v1"
+)
+
+app.include_router(
+    auth.router,
     prefix="/api/v1"
 )
 
