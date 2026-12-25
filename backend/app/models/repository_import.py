@@ -8,7 +8,8 @@ from sqlalchemy import (
     String,
     Text,
     func,
-    BigInteger
+    BigInteger,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -91,4 +92,40 @@ class RepositoryImport(Base):
     indexed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True
+    )
+
+    cleanup_status: Mapped[str] = mapped_column(
+        String(50),
+        default="not_required",
+        nullable=False
+    )
+
+    cleanup_attempts: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False
+    )
+
+    cleanup_error: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )
+
+    cleaned_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    cleanup_status: Mapped[str] = mapped_column(
+        String(50),
+        default="not_required",
+        server_default=text("'not_required'"),
+        nullable=False
+    )
+
+    cleanup_attempts: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default=text("0"),
+        nullable=False
     )
