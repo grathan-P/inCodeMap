@@ -28,6 +28,7 @@ from app.services.github_service import (
 
 from app.services.repository_scanner import RepositoryScanner
 from app.models.repository_file import RepositoryFile
+from app.services.cleanup_service import WorkspaceCleanupService
 
 class IngestionService:
 
@@ -202,7 +203,9 @@ class IngestionService:
             branch_name=selected_branch,
             workspace_key=workspace_key,
             retention_policy=retention_policy,
-            status="pending"
+            status="pending",
+            cleanup_status="not_required",
+            cleanup_attempts=0,
         )
 
         db.add(import_record)
@@ -349,11 +352,21 @@ class IngestionService:
                     timezone.utc
                 )
 
+                if retention_policy == "delete_after_analysis":
+                    import_record.cleanup_status = "waiting_for_analysis"
+                else:
+                    import_record.cleanup_status = "not_required"
+
                 db.commit()
 
             except Exception:
                 db.rollback()
                 raise
+
+            WorkspaceCleanupService.cleanup_after_analysis(
+                db=db,
+                import_id=import_record.id,
+            )
 
             return {
                 "import_id": import_record.id,
@@ -378,12 +391,58 @@ class IngestionService:
             if failed_import:
                 failed_import.status = "failed"
                 failed_import.error_message = str(exc)[:2000]
+
+                failed_import.cleanup_status = "in_progress"
+                failed_import.cleanup_attempts += 1
+
                 db.commit()
 
-            shutil.rmtree(
-                destination,
-                ignore_errors=True
-            )
+            try:
+                root = settings.workspace_root.resolve()
+                safe_destination = destination.resolve()
+
+                if (
+                    safe_destination.parent != root
+                    or safe_destination == root
+                    or destination.is_symlink()
+                ):
+                    raise ValueError(
+                        "Unsafe workspace cleanup path."
+                    )
+
+                if destination.exists():
+                    shutil.rmtree(destination)
+
+                failed_import = db.get(
+                    RepositoryImport,
+                    import_record.id
+                )
+
+                if failed_import:
+                    failed_import.cleanup_status = "completed"
+                    failed_import.cleaned_at = datetime.now(
+                        timezone.utc
+                    )
+                    failed_import.cleanup_error = None
+
+                    db.commit()
+
+            except Exception as cleanup_exc:
+
+                db.rollback()
+
+                failed_import = db.get(
+                    RepositoryImport,
+                    import_record.id
+                )
+
+                if failed_import:
+                    failed_import.cleanup_status = "failed"
+                    failed_import.cleanup_error = str(
+                        cleanup_exc
+                    )[:2000]
+
+                    db.commit()
 
             raise
 

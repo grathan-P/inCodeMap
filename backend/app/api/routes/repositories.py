@@ -1,12 +1,9 @@
 
-from pathlib import Path
-
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.core.config import settings
 
 from app.models.repository_import import RepositoryImport
 from app.models.repository_file import RepositoryFile
@@ -37,13 +34,24 @@ def get_import_status(
         "repository_id": imported.repository_id,
         "branch": imported.branch_name,
         "commit_sha": imported.commit_sha,
+
         "status": imported.status,
+
         "file_count": imported.file_count,
         "extracted_size_bytes": imported.extracted_size_bytes,
+
         "retention_policy": imported.retention_policy,
         "workspace_key": imported.workspace_key,
+
+        "cleanup": {
+            "status": imported.cleanup_status,
+            "attempts": imported.cleanup_attempts,
+            "error": imported.cleanup_error,
+            "cleaned_at": imported.cleaned_at,
+        },
+
         "created_at": imported.created_at,
-        "completed_at": imported.completed_at
+        "completed_at": imported.completed_at,
     }
 
 
@@ -132,7 +140,9 @@ def get_repository_statistics(
             RepositoryFile.category,
             func.count(RepositoryFile.id)
         )
-        .where(RepositoryFile.import_id == import_id)
+        .where(
+            RepositoryFile.import_id == import_id
+        )
         .group_by(RepositoryFile.category)
     ).all()
 
@@ -140,6 +150,7 @@ def get_repository_statistics(
         "import_id": import_id,
         "total_files": imported.file_count,
         "total_size_bytes": imported.extracted_size_bytes,
+
         "languages": [
             {
                 "name": language,
@@ -147,6 +158,7 @@ def get_repository_statistics(
             }
             for language, count in language_stats
         ],
+
         "categories": [
             {
                 "name": category,
