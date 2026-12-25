@@ -26,6 +26,8 @@ from app.services.github_service import (
     GITHUB_API
 )
 
+from app.services.repository_scanner import RepositoryScanner
+from app.models.repository_file import RepositoryFile
 
 class IngestionService:
 
@@ -320,12 +322,38 @@ class IngestionService:
                 destination
             )
 
-            import_record.status = "completed"
-            import_record.completed_at = datetime.now(
-                timezone.utc
+            
+            import_record.status = "indexing"
+            db.commit()
+
+            file_records = await asyncio.to_thread(
+                RepositoryScanner.scan_repository,
+                destination,
+                import_record.id
             )
 
-            db.commit()
+            try:
+                db.add_all(file_records)
+
+                import_record.file_count = len(file_records)
+
+                import_record.extracted_size_bytes = sum(
+                    record.size_bytes for record in file_records
+                )
+
+                import_record.indexed_at = datetime.now(timezone.utc)
+
+                import_record.status = "completed"
+
+                import_record.completed_at = datetime.now(
+                    timezone.utc
+                )
+
+                db.commit()
+
+            except Exception:
+                db.rollback()
+                raise
 
             return {
                 "import_id": import_record.id,
@@ -333,9 +361,8 @@ class IngestionService:
                 "branch": selected_branch,
                 "commit_sha": commit_sha,
                 "workspace_key": workspace_key,
-                "file_count": extraction_result["file_count"],
-                "extracted_size": extraction_result["total_size"],
-                "retention_policy": retention_policy,
+                "file_count": len(file_records),
+                "extracted_size": import_record.extracted_size_bytes,
                 "status": "completed"
             }
 

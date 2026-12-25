@@ -7,7 +7,8 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    func
+    func,
+    BigInteger
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -71,6 +72,23 @@ class RepositoryImport(Base):
     )
 
     completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    file_count: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False
+    )
+
+    extracted_size_bytes: Mapped[int] = mapped_column(
+        BigInteger,
+        default=0,
+        nullable=False
+    )
+
+    indexed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True
     )
