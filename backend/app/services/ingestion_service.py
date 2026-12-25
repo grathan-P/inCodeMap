@@ -28,7 +28,7 @@ from app.services.github_service import (
 
 from app.services.repository_scanner import RepositoryScanner
 from app.models.repository_file import RepositoryFile
-from app.services.cleanup_service import WorkspaceCleanupService
+# from app.services.cleanup_service import WorkspaceCleanupService
 
 class IngestionService:
 
@@ -363,10 +363,10 @@ class IngestionService:
                 db.rollback()
                 raise
 
-            WorkspaceCleanupService.cleanup_after_analysis(
-                db=db,
-                import_id=import_record.id,
-            )
+            # WorkspaceCleanupService.cleanup_after_analysis(
+            #     db=db,
+            #     import_id=import_record.id,
+            # )
 
             return {
                 "import_id": import_record.id,

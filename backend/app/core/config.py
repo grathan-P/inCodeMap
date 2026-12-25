@@ -58,5 +58,11 @@ class Settings(BaseSettings):
 
         return path.resolve()
 
+    FRONTEND_URL: str = "http://localhost:5173"
+
+    CORS_ORIGINS: list[str] = [
+        "http://localhost:5173",
+    ]
+
 
 settings = Settings()

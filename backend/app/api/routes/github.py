@@ -157,18 +157,29 @@ async def github_setup(
 
         db.commit()
 
-        return {
-            "message": "GitHub installation saved successfully.",
-            "installation_id": installation_id,
-            "account": account["login"],
-            "setup_action": setup_action
-        }
+        response = RedirectResponse(
+            url=(
+                f"{settings.FRONTEND_URL}/github/callback?"
+                f"installation_id={installation_id}"
+                f"&account={account['login']}"
+                f"&setup_action={setup_action}"
+                f"&status=success"
+            ),
+            status_code=302
+        )
+
+        response.delete_cookie(
+            key="github_installation_state",
+            path="/api/v1/github/setup"
+        )
+
+        return response
 
     except httpx.HTTPStatusError:
         db.rollback()
-        raise HTTPException(
-            status_code=502,
-            detail="Unable to retrieve GitHub installation details."
+        return RedirectResponse(
+            url=f"{settings.FRONTEND_URL}/github/callback?status=error",
+            status_code=302
         )
 
     except Exception:
