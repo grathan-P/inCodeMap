@@ -1,7 +1,15 @@
 
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, DateTime, String, func
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    String,
+    func
+)
+
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -12,6 +20,12 @@ class GitHubInstallation(Base):
 
     id: Mapped[int] = mapped_column(
         primary_key=True,
+        index=True
+    )
+    
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=True,
         index=True
     )
 
