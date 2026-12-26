@@ -4,7 +4,10 @@ from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.api.dependencies import get_current_user
 
+from app.models.user import User
+from app.models.github_installation import GitHubInstallation
 from app.models.repository_import import RepositoryImport
 from app.models.repository_file import RepositoryFile
 
@@ -15,13 +18,23 @@ router = APIRouter(
 )
 
 
-@router.get("/imports/{import_id}")
-def get_import_status(
+def get_owned_import(
+    db: Session,
     import_id: int,
-    db: Session = Depends(get_db)
-):
+    user_id: int
+) -> RepositoryImport:
 
-    imported = db.get(RepositoryImport, import_id)
+    imported = db.scalar(
+        select(RepositoryImport)
+        .join(
+            GitHubInstallation,
+            RepositoryImport.installation_id == GitHubInstallation.id
+        )
+        .where(
+            RepositoryImport.id == import_id,
+            GitHubInstallation.user_id == user_id
+        )
+    )
 
     if not imported:
         raise HTTPException(
@@ -29,27 +42,97 @@ def get_import_status(
             detail="Repository import not found."
         )
 
+    return imported
+
+
+@router.get("/imports")
+def list_repository_imports(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+
+    query = (
+        select(RepositoryImport)
+        .join(
+            GitHubInstallation,
+            RepositoryImport.installation_id == GitHubInstallation.id
+        )
+        .where(
+            GitHubInstallation.user_id == current_user.id
+        )
+        .order_by(RepositoryImport.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+
+    records = db.scalars(query).all()
+
+    total = db.scalar(
+        select(func.count(RepositoryImport.id))
+        .join(
+            GitHubInstallation,
+            RepositoryImport.installation_id == GitHubInstallation.id
+        )
+        .where(
+            GitHubInstallation.user_id == current_user.id
+        )
+    )
+
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "imports": [
+            {
+                "import_id": record.id,
+                "repository_id": record.repository_id,
+                "installation_id": record.installation_id,
+                "branch": record.branch_name,
+                "commit_sha": record.commit_sha,
+                "status": record.status,
+                "file_count": record.file_count,
+                "extracted_size_bytes": record.extracted_size_bytes,
+                "retention_policy": record.retention_policy,
+                "cleanup_status": record.cleanup_status,
+                "created_at": record.created_at,
+                "completed_at": record.completed_at
+            }
+            for record in records
+        ]
+    }
+
+
+@router.get("/imports/{import_id}")
+def get_import_status(
+    import_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+
+    imported = get_owned_import(
+        db,
+        import_id,
+        current_user.id
+    )
+
     return {
         "import_id": imported.id,
         "repository_id": imported.repository_id,
+        "installation_id": imported.installation_id,
         "branch": imported.branch_name,
         "commit_sha": imported.commit_sha,
-
         "status": imported.status,
-
         "file_count": imported.file_count,
         "extracted_size_bytes": imported.extracted_size_bytes,
-
         "retention_policy": imported.retention_policy,
-        "workspace_key": imported.workspace_key,
-
         "cleanup": {
             "status": imported.cleanup_status,
             "attempts": imported.cleanup_attempts,
             "error": imported.cleanup_error,
             "cleaned_at": imported.cleaned_at,
         },
-
         "created_at": imported.created_at,
         "completed_at": imported.completed_at,
     }
@@ -60,16 +143,15 @@ def get_repository_files(
     import_id: int,
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=500),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
 
-    imported = db.get(RepositoryImport, import_id)
-
-    if not imported:
-        raise HTTPException(
-            status_code=404,
-            detail="Import not found."
-        )
+    get_owned_import(
+        db,
+        import_id,
+        current_user.id
+    )
 
     query = (
         select(RepositoryFile)
@@ -110,16 +192,15 @@ def get_repository_files(
 @router.get("/imports/{import_id}/statistics")
 def get_repository_statistics(
     import_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
 
-    imported = db.get(RepositoryImport, import_id)
-
-    if not imported:
-        raise HTTPException(
-            status_code=404,
-            detail="Import not found."
-        )
+    imported = get_owned_import(
+        db,
+        import_id,
+        current_user.id
+    )
 
     language_stats = db.execute(
         select(
@@ -150,7 +231,6 @@ def get_repository_statistics(
         "import_id": import_id,
         "total_files": imported.file_count,
         "total_size_bytes": imported.extracted_size_bytes,
-
         "languages": [
             {
                 "name": language,
@@ -158,7 +238,6 @@ def get_repository_statistics(
             }
             for language, count in language_stats
         ],
-
         "categories": [
             {
                 "name": category,

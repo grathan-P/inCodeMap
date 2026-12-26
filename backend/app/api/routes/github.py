@@ -27,6 +27,8 @@ from app.models.repository import (
 from app.models.github_installation import GitHubInstallation
 
 from sqlalchemy import select
+from app.api.dependencies import get_current_user
+from app.models.user import User
 
 import secrets
 import hmac
@@ -44,10 +46,28 @@ state_serializer = URLSafeTimedSerializer(
     salt="github-installation"
 )
 
+def get_owned_installation(
+    db: Session,
+    installation_id: int,
+    user_id: int
+) -> GitHubInstallation:
+    installation = db.scalar(
+        select(GitHubInstallation).where(
+            GitHubInstallation.installation_id == installation_id,
+            GitHubInstallation.user_id == user_id
+        )
+    )
 
+    if not installation:
+        raise HTTPException(
+            status_code=404,
+            detail="Installation not found."
+        )
+
+    return installation
 
 @router.get("/connect")
-async def connect_github():
+async def connect_github(current_user: User = Depends(get_current_user)):
 
     nonce = secrets.token_urlsafe(32)
 
@@ -88,7 +108,8 @@ async def github_setup(
     installation_id: int = Query(...),
     setup_action: str = Query(...),
     state: str = Query(...),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
 
     try:
@@ -136,9 +157,20 @@ async def github_setup(
             installation_id=installation_id
         ).first()
 
+        if (
+            installation is not None
+            and installation.user_id is not None
+            and installation.user_id != current_user.id
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail="This GitHub installation belongs to another user."
+            )
+
         if installation is None:
             installation = GitHubInstallation(
                 installation_id=installation_id,
+                user_id=current_user.id,
                 account_login=account["login"],
                 account_type=account["type"],
                 target_type=details.get("target_type"),
@@ -148,6 +180,7 @@ async def github_setup(
             db.add(installation)
 
         else:
+            installation.user_id = current_user.id
             installation.account_login = account["login"]
             installation.account_type = account["type"]
             installation.target_type = details.get("target_type")
@@ -189,8 +222,15 @@ async def github_setup(
 
 @router.get("/installations/{installation_id}/repositories")
 async def list_installation_repositories(
-    installation_id: int
+    installation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
+    get_owned_installation(
+        db,
+        installation_id,
+        current_user.id
+    )
 
     try:
         result = await GitHubService.get_installation_repositories(
@@ -231,8 +271,14 @@ async def list_installation_repositories(
 @router.post("/installations/{installation_id}/sync")
 async def sync_installation_repositories(
     installation_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
+    get_owned_installation(
+        db,
+        installation_id,
+        current_user.id
+    )
 
     try:
         repositories = await GitHubService.sync_repositories(
@@ -315,8 +361,14 @@ async def import_github_repository(
     installation_id: int,
     repository_id: int,
     request: RepositoryImportRequest,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
+    get_owned_installation(
+        db,
+        installation_id,
+        current_user.id
+    )
 
     try:
         result = await IngestionService.import_repository(
