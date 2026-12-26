@@ -26,7 +26,7 @@ from app.models.repository import (
 
 from app.models.github_installation import GitHubInstallation
 
-from sqlalchemy import select
+from sqlalchemy import select, func
 from app.api.dependencies import get_current_user
 from app.models.user import User
 
@@ -65,6 +65,40 @@ def get_owned_installation(
         )
 
     return installation
+
+
+@router.get("/installations")
+def list_github_installations(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    installations = db.scalars(
+        select(GitHubInstallation)
+        .where(
+            GitHubInstallation.user_id == current_user.id
+        )
+        .order_by(
+            GitHubInstallation.created_at.desc()
+        )
+    ).all()
+
+    return {
+        "total_count": len(installations),
+        "installations": [
+            {
+                "id": installation.id,
+                "installation_id": installation.installation_id,
+                "account_login": installation.account_login,
+                "account_type": installation.account_type,
+                "target_type": installation.target_type,
+                "is_suspended": installation.is_suspended,
+                "created_at": installation.created_at,
+                "updated_at": installation.updated_at
+            }
+            for installation in installations
+        ]
+    }
+
 
 @router.get("/connect")
 async def connect_github(current_user: User = Depends(get_current_user)):
@@ -306,52 +340,73 @@ async def sync_installation_repositories(
         )
 
 
-# @router.get("/installations/{installation_id}/repositories")
-# def get_saved_repositories(
-#     installation_id: int,
-#     db: Session = Depends(get_db)
-# ):
+@router.get(
+    "/installations/{installation_id}/saved-repositories"
+)
+def get_saved_repositories(
+    installation_id: int,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    # Verify installation ownership
+    installation = get_owned_installation(
+        db,
+        installation_id,
+        current_user.id
+    )
 
-#     installation = db.scalar(
-#         select(GitHubInstallation).where(
-#             GitHubInstallation.installation_id == installation_id
-#         )
-#     )
+    # Fetch saved repositories from local database
+    repositories = db.scalars(
+        select(Repository)
+        .join(
+            InstallationRepository,
+            InstallationRepository.repository_id == Repository.id
+        )
+        .where(
+            InstallationRepository.installation_id == installation.id
+        )
+        .order_by(
+            Repository.full_name.asc()
+        )
+        .offset(skip)
+        .limit(limit)
+    ).all()
 
-#     if not installation:
-#         raise HTTPException(
-#             status_code=404,
-#             detail="Installation not found."
-#         )
+    # Count all saved repositories for this installation
+    total = db.scalar(
+        select(func.count(Repository.id))
+        .select_from(Repository)
+        .join(
+            InstallationRepository,
+            InstallationRepository.repository_id == Repository.id
+        )
+        .where(
+            InstallationRepository.installation_id == installation.id
+        )
+    ) or 0
 
-#     results = db.execute(
-#         select(Repository)
-#         .join(
-#             InstallationRepository,
-#             InstallationRepository.repository_id == Repository.id
-#         )
-#         .where(
-#             InstallationRepository.installation_id == installation.id
-#         )
-#     ).scalars().all()
-
-#     return {
-#         "total_count": len(results),
-#         "repositories": [
-#             {
-#                 "id": repo.id,
-#                 "github_repo_id": repo.github_repo_id,
-#                 "name": repo.name,
-#                 "full_name": repo.full_name,
-#                 "description": repo.description,
-#                 "private": repo.private,
-#                 "language": repo.language,
-#                 "default_branch": repo.default_branch,
-#                 "html_url": repo.html_url
-#             }
-#             for repo in results
-#         ]
-#     }
+    return {
+        "total": total,
+        "skip": skip,
+        "limit": limit,
+        "repositories": [
+            {
+                "id": repo.id,
+                "github_repo_id": repo.github_repo_id,
+                "name": repo.name,
+                "full_name": repo.full_name,
+                "description": repo.description,
+                "private": repo.private,
+                "language": repo.language,
+                "default_branch": repo.default_branch,
+                "html_url": repo.html_url,
+                "github_updated_at": repo.github_updated_at
+            }
+            for repo in repositories
+        ]
+    }
 
 
 @router.post(
