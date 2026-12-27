@@ -1,5 +1,5 @@
-
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api, type RepositoryImport } from "../lib/api";
 
 function formatBytes(bytes: number) {
@@ -89,10 +89,16 @@ export default function Imports() {
     <div className="space-y-7">
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-semibold tracking-[0.2em] text-blue-400">
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 transition hover:text-white"
+          >
+            ← Back to Dashboard
+          </Link>
+          <p className="mt-4 text-xs font-semibold tracking-[0.2em] text-blue-400">
             WORKSPACE
           </p>
-          <h2 className="mt-3 text-3xl font-semibold text-white">
+          <h2 className="mt-2 text-3xl font-semibold text-white">
             Repository imports
           </h2>
           <p className="mt-2 text-sm text-slate-400">
