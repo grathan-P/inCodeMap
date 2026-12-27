@@ -17,8 +17,8 @@ body {
   min-width: 320px;
   min-height: 100vh;
   font-family: var(--font-sans);
-  background: #090d16;
-  color: #e5e7eb;
+  background: #f4f7fe;
+  color: #0f172a;
 }
 
 button {
@@ -31,14 +31,14 @@ button {
 }
 
 ::-webkit-scrollbar-track {
-  background: #090d16;
+  background: #f4f7fe;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #cbd5e1;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #94a3b8;
 }

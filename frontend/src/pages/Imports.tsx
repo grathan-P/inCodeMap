@@ -14,15 +14,15 @@ function formatBytes(bytes: number) {
 function statusStyle(status: string) {
   switch (status.toLowerCase()) {
     case "completed":
-      return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
+      return "bg-emerald-50 text-emerald-700 border-emerald-200";
     case "failed":
-      return "bg-red-500/10 text-red-400 border-red-500/20";
+      return "bg-red-50 text-red-700 border-red-200";
     case "indexing":
     case "extracting":
     case "pending":
-      return "bg-amber-500/10 text-amber-400 border-amber-500/20";
+      return "bg-amber-50 text-amber-700 border-amber-200";
     default:
-      return "bg-slate-500/10 text-slate-400 border-slate-500/20";
+      return "bg-slate-100 text-slate-600 border-slate-200";
   }
 }
 
@@ -86,57 +86,59 @@ export default function Imports() {
   }, [skip]);
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <Link
             to="/dashboard"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 transition hover:text-white"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 transition hover:text-blue-700"
           >
             ← Back to Dashboard
           </Link>
-          <p className="mt-4 text-xs font-semibold tracking-[0.2em] text-blue-400">
+          <p className="mt-4 text-xs font-semibold tracking-[0.2em] text-blue-600">
             WORKSPACE
           </p>
-          <h2 className="mt-2 text-3xl font-semibold text-white">
+          <h2 className="mt-1.5 text-3xl font-bold tracking-tight text-slate-900">
             Repository imports
           </h2>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-1.5 text-sm text-slate-500">
             Track repository extraction and indexing operations.
           </p>
         </div>
 
         <button
           onClick={() => void loadImports()}
-          className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:bg-slate-800"
+          className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
         >
           ↻ Refresh
         </button>
       </section>
 
       <section className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
-          <p className="text-xs text-slate-500">Total imports</p>
-          <p className="mt-3 text-3xl font-semibold text-white">{total}</p>
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <p className="text-xs font-medium text-slate-500">Total imports</p>
+          <p className="mt-2 text-3xl font-bold text-slate-900">{total}</p>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
-          <p className="text-xs text-slate-500">Records on this page</p>
-          <p className="mt-3 text-3xl font-semibold text-white">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <p className="text-xs font-medium text-slate-500">
+            Records on this page
+          </p>
+          <p className="mt-2 text-3xl font-bold text-slate-900">
             {imports.length}
           </p>
         </div>
       </section>
 
       {error && (
-        <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error}
         </div>
       )}
 
-      <section className="overflow-hidden rounded-2xl border border-slate-800 bg-[#111827]">
-        <div className="border-b border-slate-800 px-6 py-5">
-          <h3 className="font-semibold text-white">Import history</h3>
+      <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div className="border-b border-slate-100 px-6 py-4">
+          <h3 className="font-bold text-slate-900">Import history</h3>
         </div>
 
         {loading ? (
@@ -145,64 +147,64 @@ export default function Imports() {
           </p>
         ) : imports.length === 0 ? (
           <div className="p-12 text-center">
-            <p className="font-medium text-white">No imports yet</p>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="font-semibold text-slate-900">No imports yet</p>
+            <p className="mt-1.5 text-sm text-slate-500">
               Import a repository from the GitHub workspace to see it here.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-800">
+          <div className="divide-y divide-slate-100">
             {imports.map((item: RepositoryImport) => (
               <div
                 key={item.import_id}
-                className="flex flex-col justify-between gap-4 p-5 lg:flex-row lg:items-center"
+                className="flex flex-col justify-between gap-4 p-5 transition hover:bg-slate-50/70 lg:flex-row lg:items-center"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-3">
-                    <p className="font-medium text-white">
+                    <p className="font-bold text-slate-900">
                       Import #{item.import_id}
                     </p>
 
                     <span
-                      className={`rounded-full border px-2.5 py-1 text-[10px] font-medium uppercase ${statusStyle(item.status)}`}
+                      className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${statusStyle(item.status)}`}
                     >
                       {item.status}
                     </span>
                   </div>
 
-                  <p className="mt-2 text-xs text-slate-500">
-                    Branch: {item.branch}
+                  <p className="mt-1.5 text-xs text-slate-600">
+                    Branch: <span className="font-mono">{item.branch}</span>
                   </p>
 
-                  <p className="mt-1 text-xs text-slate-600">
+                  <p className="mt-1 text-xs text-slate-400">
                     {new Date(item.created_at).toLocaleString()}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:min-w-[430px]">
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-slate-500">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                       Files
                     </p>
-                    <p className="mt-1 text-sm font-medium text-white">
+                    <p className="mt-1 text-sm font-bold text-slate-900">
                       {item.file_count}
                     </p>
                   </div>
 
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-slate-500">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                       Extracted size
                     </p>
-                    <p className="mt-1 text-sm font-medium text-white">
+                    <p className="mt-1 text-sm font-bold text-slate-900">
                       {formatBytes(item.extracted_size_bytes)}
                     </p>
                   </div>
 
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-slate-500">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                       Retention
                     </p>
-                    <p className="mt-1 text-xs text-slate-300">
+                    <p className="mt-1 text-xs font-medium text-slate-600">
                       {item.retention_policy === "keep_until_deleted"
                         ? "Keep until deleted"
                         : "Delete after analysis"}
@@ -215,16 +217,19 @@ export default function Imports() {
         )}
 
         {!loading && total > limit && (
-          <div className="flex items-center justify-between border-t border-slate-800 px-5 py-4">
+          <div className="flex items-center justify-between border-t border-slate-100 px-5 py-4">
             <p className="text-xs text-slate-500">
-              Showing {skip + 1}–{Math.min(skip + imports.length, total)} of {total}
+              Showing {skip + 1}–{Math.min(skip + imports.length, total)} of{" "}
+              {total}
             </p>
 
             <div className="flex gap-2">
               <button
                 disabled={skip === 0}
-                onClick={() => setSkip((current) => Math.max(0, current - limit))}
-                className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 disabled:opacity-30"
+                onClick={() =>
+                  setSkip((current) => Math.max(0, current - limit))
+                }
+                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
               >
                 Previous
               </button>
@@ -232,7 +237,7 @@ export default function Imports() {
               <button
                 disabled={skip + limit >= total}
                 onClick={() => setSkip((current) => current + limit)}
-                className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 disabled:opacity-30"
+                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40"
               >
                 Next
               </button>

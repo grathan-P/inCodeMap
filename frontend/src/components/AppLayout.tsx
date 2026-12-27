@@ -1,9 +1,24 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
+// ICON PLACEHOLDERS: Drop your icon files in src/assets/ and uncomment:
+import logoIcon from "../assets/logo.png";
+import dashboardIcon from "../assets/dashboard.png";
+import aboutIcon from "../assets/about.png";
+// import settingsIcon from "../assets/settings.png";
+// import logoutIcon from "../assets/logout.png";
+
 const navigation = [
-  { name: "Dashboard", path: "/dashboard", icon: "◫" },
-  { name: "About", path: "/about", icon: "ⓘ" },
+  {
+    name: "Dashboard",
+    path: "/dashboard",
+    icon: <img src={dashboardIcon} alt="" className="h-6 w-6" />,
+  },
+  {
+    name: "About",
+    path: "/about",
+    icon: <img src={aboutIcon} alt="" className="h-6 w-6" />,
+  },
 ];
 
 export default function AppLayout() {
@@ -16,36 +31,34 @@ export default function AppLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-200">
+    <div className="min-h-screen bg-[#f4f7fe] text-slate-900">
       {/* Desktop Sidebar (hidden below lg) */}
-      <aside className="fixed inset-y-0 left-0 z-30 w-56 flex-col border-r border-slate-800/80 bg-[#0d1320] hidden lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-slate-200/80 bg-white lg:flex">
         <Link
           to="/dashboard"
-          className="flex h-[68px] items-center gap-3 border-b border-slate-800/80 px-5"
+          className="flex h-[68px] items-center gap-3 border-b border-slate-100 px-5"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-base font-bold text-white shadow-lg shadow-blue-600/20">
-            i
-          </div>
+          {/* ICON PLACEHOLDER: Logo */}
+          <img src={logoIcon} alt="" className="h-14 w-14 rounded-xl object-contain" />
+          
           <div>
-            <h1 className="text-sm font-bold tracking-tight text-white">
+            <h1 className="text font-bold tracking-tight text-slate-900">
               inCodeMap
             </h1>
-            <p className="text-[10px] tracking-wider text-slate-500">
-              CODE INTELLIGENCE
-            </p>
+            
           </div>
         </Link>
 
-        <nav className="flex-1 space-y-1 px-3 py-5">
+        <nav className="flex-1 space-y-1.5 px-3 py-5">
           {navigation.map((item) => (
             <NavLink
               key={item.path}
               to={item.path}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition ${
+                `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition ${
                   isActive
-                    ? "border border-blue-500/20 bg-blue-500/10 font-medium text-blue-400"
-                    : "text-slate-400 hover:bg-slate-800/60 hover:text-white"
+                    ? "bg-blue-50 font-semibold text-blue-600"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`
               }
             >
@@ -55,21 +68,21 @@ export default function AppLayout() {
           ))}
         </nav>
 
-        <div className="border-t border-slate-800/80 p-3">
-          <div className="flex items-center gap-2.5 rounded-lg p-2">
+        <div className="border-t border-slate-100 p-3">
+          <div className="flex items-center gap-2.5 rounded-xl p-2">
             {user?.avatar_url ? (
               <img
                 src={user.avatar_url}
                 alt="Profile"
-                className="h-8 w-8 rounded-full border border-slate-700"
+                className="h-9 w-9 rounded-full border border-slate-200"
               />
             ) : (
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-700 text-xs font-medium text-white">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">
                 {user?.github_login?.[0]?.toUpperCase() || "U"}
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-white">
+              <p className="truncate text-xs font-semibold text-slate-900">
                 {user?.name || user?.github_login}
               </p>
               <p className="truncate text-[10px] text-slate-500">
@@ -80,40 +93,57 @@ export default function AppLayout() {
 
           <button
             onClick={() => void handleLogout()}
-            className="mt-2 w-full rounded-lg border border-slate-800 bg-[#111827] px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
           >
-            Sign Out
+            <span>Sign Out</span>
+            {/* ICON PLACEHOLDER: Logout */}
+            {/* <img src={logoutIcon} alt="" className="h-3.5 w-3.5" /> */}
+            <span>→</span>
           </button>
         </div>
       </aside>
 
-      {/* Main content */}
+      {/* Main Content */}
       <div className="lg:pl-56">
         {/* Desktop Header */}
-        <header className="sticky top-0 z-20 h-[68px] items-center justify-between border-b border-slate-800/80 bg-[#090d16]/90 px-8 backdrop-blur-xl hidden lg:flex">
-          <div>
-            <p className="text-[11px] font-semibold tracking-wider text-slate-400">
-              CODE INTELLIGENCE PLATFORM
-            </p>
-            <p className="text-[11px] text-slate-500">
-              Overview &amp; Repositories
-            </p>
-          </div>
+        {/* <div className="hidden lg:block">
+          <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between border-b border-slate-200/70 bg-white/80 px-8 backdrop-blur-xl">
+            <div>
+              <p className="text-sm font-bold text-slate-900">
+                Code Intelligence Platform
+              </p>
+              <p className="text-xs text-slate-500">
+                Overview &amp; Repositories
+              </p>
+            </div>
 
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Local Workspace · Connected
-          </span>
-        </header>
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                Local Workspace · Connected
+              </span>
+
+              <button
+                type="button"
+                aria-label="Settings"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
+              >
+                {/* ICON PLACEHOLDER: Settings */}
+                {/* <img src={settingsIcon} alt="Settings" className="h-4 w-4" /> */}
+                {/*⚙
+              </button>
+            </div>
+          </header>
+        </div> */}
 
         {/* Mobile Navbar (shown only below lg) */}
         <div className="lg:hidden">
-          <header className="sticky top-0 z-20 flex h-[60px] items-center justify-between border-b border-slate-800/80 bg-[#0d1320]/95 px-4 backdrop-blur-xl">
+          <header className="sticky top-0 z-20 flex h-[60px] items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-xl">
             <Link to="/dashboard" className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
-                i
-              </div>
-              <span className="text-sm font-bold text-white">inCodeMap</span>
+              <img src={logoIcon} alt="" className="h-14 w-14 rounded-xl object-contain" />
+              <span className="text font-bold text-slate-900">
+                inCodeMap
+              </span>
             </Link>
 
             <nav className="flex items-center gap-1">
@@ -124,8 +154,8 @@ export default function AppLayout() {
                   className={({ isActive }) =>
                     `rounded-lg px-2.5 py-1.5 text-xs transition ${
                       isActive
-                        ? "bg-blue-500/10 font-medium text-blue-400"
-                        : "text-slate-400 hover:text-white"
+                        ? "bg-blue-50 font-semibold text-blue-600"
+                        : "text-slate-600 hover:text-slate-900"
                     }`
                   }
                 >
@@ -136,7 +166,7 @@ export default function AppLayout() {
 
             <button
               onClick={() => void handleLogout()}
-              className="rounded-lg border border-slate-800 bg-[#111827] px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-400"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
             >
               Sign Out
             </button>

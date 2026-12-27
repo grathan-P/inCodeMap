@@ -8,26 +8,26 @@ import {
 } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 
+import waveIcon from "../assets/wave.png";
+import githubIcon from "../assets/github.png";
+import folderIcon from "../assets/folder.png";
+import githubIcon2 from "../assets/github2.png";
+import layersIcon from "../assets/layers.png";
+import databaseIcon from "../assets/database.png";
+import sparklesIcon from "../assets/sparkles.png";
+// import codeIcon from "../assets/code.png";
+// import branchIcon from "../assets/branch.png";
+// import alertIcon from "../assets/alert.png";
+import syncIcon from "../assets/sync.png";
+import checkCircleIcon from "../assets/check-circle.png";
+import infoIcon from "../assets/info.png";
+import githubIcon3 from "../assets/github3.png";
+
 function formatBytes(bytes: number) {
   if (bytes === 0) return "0 Bytes";
   const units = ["Bytes", "KB", "MB", "GB"];
   const index = Math.floor(Math.log(bytes) / Math.log(1024));
   return `${(bytes / Math.pow(1024, index)).toFixed(2)} ${units[index]}`;
-}
-
-function statusBadge(status: string) {
-  switch (status.toLowerCase()) {
-    case "completed":
-      return "bg-emerald-500/10 text-emerald-400 border-emerald-500/20";
-    case "failed":
-      return "bg-red-500/10 text-red-400 border-red-500/20";
-    case "indexing":
-    case "extracting":
-    case "pending":
-      return "bg-amber-500/10 text-amber-400 border-amber-500/20";
-    default:
-      return "bg-slate-500/10 text-slate-400 border-slate-500/20";
-  }
 }
 
 export default function Dashboard() {
@@ -37,6 +37,8 @@ export default function Dashboard() {
   const [imports, setImports] = useState<RepositoryImport[]>([]);
   const [importTotal, setImportTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -72,6 +74,30 @@ export default function Dashboard() {
     };
   }, []);
 
+  const handleSyncAll = async () => {
+    const activeInstallation = installations[0];
+    if (!activeInstallation) return;
+
+    setSyncing(true);
+    setError("");
+    setSyncMessage("");
+
+    try {
+      const result = await api.syncRepositories(
+        activeInstallation.installation_id
+      );
+      setSyncMessage(
+        `Repositories are up to date! (${result.total_count} synced)`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to synchronize repositories."
+      );
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const completedCount = imports.filter(
     (item) => item.status.toLowerCase() === "completed"
   ).length;
@@ -83,218 +109,324 @@ export default function Dashboard() {
     0
   );
   const totalFiles = imports.reduce((sum, item) => sum + item.file_count, 0);
-  const recentImports = imports.slice(0, 8);
-  const completionPct =
-    importTotal > 0 ? Math.round((completedCount / importTotal) * 100) : 0;
+  const recentImports = imports.slice(0, 4);
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h2 className="text-3xl font-semibold tracking-tight text-white">
-            Welcome back, {user?.name || user?.github_login}
-          </h2>
-          <p className="mt-1.5 text-sm text-slate-400">
-            Manage your connected GitHub workspaces, repository imports, and
-            code analysis.
-          </p>
+      {/* Welcome Banner */}
+      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-6">
+          
+          <img src={waveIcon} alt="" className="h-15 w-15 object-contain" />
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              Welcome back, {user?.name || user?.github_login}!
+            </h2>
+            <p className="mt-0.5 text-sm text-slate-500">
+              Explore your GitHub repositories, manage imports, and unlock
+              powerful insights.
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={startGithubAppInstallation}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-500"
+            className="inline-flex items-center gap-0 rounded-xl bg-blue-600 px-3 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700"
           >
-            Connect GitHub <span>→</span>
+            <img src={githubIcon} alt="" className="h-6 w-9 invert" />
+            <span className="">Connect GitHub App</span>
           </button>
 
           <Link
             to="/github"
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-[#111827] px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
           >
-            Open GitHub Manager
+            
+            <img src={folderIcon} alt="" className="h-8 w-10" />
+            <span>Open GitHub Manager</span>
           </Link>
         </div>
       </section>
 
       {error && (
-        <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error}
         </div>
       )}
 
+      {/* 3 Stat Cards with subtle wave accent */}
       <section className="grid gap-4 md:grid-cols-3">
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#111827] p-5">
-          <div>
-            <p className="text-sm font-medium text-slate-300">
-              GitHub Installations
-            </p>
-            <p className="mt-3 text-3xl font-semibold text-white">
-              {loading ? "—" : `${installations.length} Account${installations.length === 1 ? "" : "s"}`}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {installations[0] ? (
-                <>
-                  <span className="text-xs text-slate-400">
-                    @{installations[0].account_login}
+        {/* Card 1: GitHub Installations */}
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div className="relative z-10 flex items-center gap-4">
+              {/* ICON PLACEHOLDER: GitHub icon */}
+              <img src={githubIcon2} alt="" className="h-15 w-15" />
+            <div>
+              <p className="text-xs font-semibold text-slate-600">
+                GitHub Installations
+              </p>
+              <div className="mt-1  items-center gap-2">
+                <p className="text-2xl font-bold text-slate-900">
+                  {loading
+                    ? "—"
+                    : `${installations.length} Account${
+                        installations.length === 1 ? "" : "s"
+                      }`}
+                </p>
+                {!loading && installations.length > 0 && (
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                    Active
                   </span>
-                  <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
-                      installations[0].is_suspended
-                        ? "border-red-500/20 bg-red-500/10 text-red-400"
-                        : "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
-                    }`}
-                  >
-                    {installations[0].is_suspended ? "Suspended" : "Active"}
-                  </span>
-                </>
-              ) : (
-                <span className="text-xs text-slate-500">
-                  No accounts connected
-                </span>
-              )}
+                )}
+              </div>
+            </div>
+          </div>
+          <svg
+            viewBox="0 0 300 60"
+            className="pointer-events-none absolute right-0 bottom-0 h-14 w-44 text-blue-100/80"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M0,45 Q75,10 150,35 T300,15 L300,60 L0,60 Z"
+              fill="currentColor"
+            />
+          </svg>
+        </div>
+
+        {/* Card 2: Repository Imports */}
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div className="relative z-10 flex items-center gap-4">
+            {/* <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-purple-50 text-2xl text-purple-600"> */}
+              <img src={layersIcon} alt="" className="h-15 w-15" />
+            {/* </div> */}
+            <div>
+              <p className="text-xs font-semibold text-slate-600">
+                Repository Imports
+              </p>
+              <p className="mt-1 text-2xl font-bold text-slate-900">
+                {loading ? "—" : `${importTotal} Total`}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                {loading
+                  ? "Loading..."
+                  : `${completedCount} Completed · ${pendingCount} Pending`}
+              </p>
+            </div>
+          </div>
+          <svg
+            viewBox="0 0 300 60"
+            className="pointer-events-none absolute right-0 bottom-0 h-14 w-44 text-purple-100/80"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M0,50 Q80,5 160,35 T300,10 L300,60 L0,60 Z"
+              fill="currentColor"
+            />
+          </svg>
+        </div>
+
+        {/* Card 3: Indexed Code Size */}
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+          <div className="relative z-10 flex items-center gap-4">
+            {/* <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-2xl text-emerald-600"> */}
+              {/* ICON PLACEHOLDER: Database icon */}
+              <img src={databaseIcon} alt="" className="h-15 w-15" />
+            {/* </div> */}
+            <div>
+              <p className="text-xs font-semibold text-slate-600">
+                Indexed Code Size
+              </p>
+              <p className="mt-1 text-2xl font-bold text-slate-900">
+                {loading
+                  ? "—"
+                  : `${formatBytes(totalBytes)} · ${totalFiles} Files`}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                Across {completedCount} import{completedCount === 1 ? "" : "s"}
+              </p>
+            </div>
+          </div>
+          <svg
+            viewBox="0 0 300 60"
+            className="pointer-events-none absolute right-0 bottom-0 h-14 w-44 text-emerald-100/80"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M0,48 Q90,8 180,32 T300,12 L300,60 L0,60 Z"
+              fill="currentColor"
+            />
+          </svg>
+        </div>
+      </section>
+
+      {/* Dark Navy Recent Repository Imports Showcase */}
+      <section className="rounded-2xl border border-black bg-white p-6 text-white shadow-xl">
+        <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-4">
+            <img src={sparklesIcon} alt="" className="h-20 w-20" />
+            <div>
+              <h3 className="text-base font-bold text-black">
+                Recent Repository Imports
+              </h3>
+              <p className="text-xs text-slate-500">
+                Your latest imports at a glance
+              </p>
             </div>
           </div>
 
           <Link
-            to="/github"
-            className="mt-5 inline-flex w-full items-center justify-center rounded-lg border border-slate-700 bg-[#0d1320] py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
-          >
-            Manage
-          </Link>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#111827] p-5">
-          <div>
-            <p className="text-sm font-medium text-slate-300">
-              Repository Imports
-            </p>
-            <p className="mt-3 text-3xl font-semibold text-white">
-              {loading ? "—" : `${importTotal} Total`}
-            </p>
-            <p className="mt-3 text-xs text-slate-400">
-              {loading
-                ? "Loading..."
-                : `${completedCount} Completed, ${pendingCount} Pending`}
-            </p>
-          </div>
-
-          <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-            <div
-              className="h-full rounded-full bg-blue-500 transition-all"
-              style={{ width: `${completionPct}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#111827] p-5">
-          <div>
-            <p className="text-sm font-medium text-slate-300">
-              Indexed Code Size
-            </p>
-            <p className="mt-3 text-3xl font-semibold text-white">
-              {loading ? "—" : `${formatBytes(totalBytes)} · ${totalFiles} Files`}
-            </p>
-            <p className="mt-3 text-xs text-slate-400">
-              Across {completedCount} completed import
-              {completedCount === 1 ? "" : "s"}
-            </p>
-          </div>
-
-          <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-            <div
-              className="h-full rounded-full bg-emerald-500 transition-all"
-              style={{ width: totalFiles > 0 ? "100%" : "0%" }}
-            />
-          </div>
-        </div>
-      </section>
-
-      <section className="overflow-hidden rounded-2xl border border-slate-800 bg-[#111827]">
-        <div className="flex flex-col justify-between gap-2 border-b border-slate-800 px-6 py-4 sm:flex-row sm:items-center">
-          <div>
-            <h3 className="text-base font-semibold text-white">
-              Recent Repository Imports
-            </h3>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Latest extraction and indexing operations across your workspace.
-            </p>
-          </div>
-
-          <Link
             to="/imports"
-            className="text-xs font-medium text-blue-400 transition hover:text-blue-300"
+            className="inline-flex items-center justify-center rounded-xl border border-black/25 bg-white/10 px-4 py-2 text-xs font-semibold text-black transition hover:bg-[#D3D3D3]"
           >
-            View all imports →
+            View All Imports →
           </Link>
         </div>
 
         {loading ? (
-          <p className="p-10 text-center text-sm text-slate-500">
-            Loading imports...
+          <p className="py-10 text-center text-sm text-slate-300">
+            Loading recent imports...
           </p>
         ) : recentImports.length === 0 ? (
-          <div className="p-12 text-center">
-            <p className="font-medium text-white">No imports yet</p>
-            <p className="mt-1 text-sm text-slate-500">
+          <div className="rounded-xl border border-dashed border-white/20 py-10 text-center">
+            <p className="text-sm font-semibold text-white">No imports yet</p>
+            <p className="mt-1 text-xs text-slate-300">
               Open the GitHub Manager to synchronize and import a repository.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-800/80 text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                  <th className="px-6 py-3">Import</th>
-                  <th className="px-6 py-3">Branch</th>
-                  <th className="px-6 py-3">Files</th>
-                  <th className="px-6 py-3">Size</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3">Retention</th>
-                  <th className="px-6 py-3 text-right">Created</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {recentImports.map((item) => (
-                  <tr
-                    key={item.import_id}
-                    className="transition hover:bg-slate-800/30"
-                  >
-                    <td className="whitespace-nowrap px-6 py-3.5 font-medium text-white">
-                      Import #{item.import_id}
-                    </td>
-                    <td className="whitespace-nowrap px-6 py-3.5 font-mono text-xs text-slate-400">
-                      {item.branch}
-                    </td>
-                    <td className="whitespace-nowrap px-6 py-3.5 text-slate-300">
-                      {item.file_count} files
-                    </td>
-                    <td className="whitespace-nowrap px-6 py-3.5 text-slate-300">
-                      {formatBytes(item.extracted_size_bytes)}
-                    </td>
-                    <td className="whitespace-nowrap px-6 py-3.5">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {recentImports.map((item) => {
+              const status = item.status.toLowerCase();
+              const isCompleted = status === "completed";
+              const isFailed = status === "failed";
+
+              return (
+                <div
+                  key={item.import_id}
+                  
+                  className="rounded-2xl bg-[#F1F5F9] p-4 text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${
+                        isFailed
+                          ? "bg-red-50 text-red-600"
+                          : isCompleted
+                            ? "bg-blue-50 text-blue-600"
+                            : "bg-purple-50 text-purple-600"
+                      }`}
+                    >
+                      {/* ICON PLACEHOLDER: Code / Branch / Alert icon */}
+                      {isFailed ? "▲" : "</>"}
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-900">
+                        Import #{item.import_id}
+                      </p>
                       <span
-                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-medium uppercase ${statusBadge(
-                          item.status
-                        )}`}
+                        className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${
+                          isFailed
+                            ? "bg-red-50 text-red-600"
+                            : isCompleted
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-amber-50 text-amber-700"
+                        }`}
                       >
-                        {item.status}
+                        {isFailed ? "✕" : isCompleted ? "✓" : "•"} {item.status}
                       </span>
-                    </td>
-                    <td className="whitespace-nowrap px-6 py-3.5 text-xs text-slate-400">
-                      {item.retention_policy === "keep_until_deleted"
-                        ? "Keep until deleted"
-                        : "Delete after analysis"}
-                    </td>
-                    <td className="whitespace-nowrap px-6 py-3.5 text-right text-xs text-slate-500">
-                      {new Date(item.created_at).toLocaleString()}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-slate-500">
+                    <span>{item.file_count} files</span>
+                    <span>{formatBytes(item.extracted_size_bytes)}</span>
+                    <span>
+                      {new Date(item.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
+      </section>
+
+      {/* Repository Access & Synchronize Panel */}
+      <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+        <div className="flex flex-col justify-between gap-3 border-b border-slate-100 px-6 py-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-4">
+            <img src={syncIcon} alt="" className="h-8 w-8" />
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">
+                GitHub App/s
+              </h3>
+              <p className="text-xs text-slate-500">
+                {installations.length} connected installation
+                {installations.length === 1 ? "" : "s"} linked to your account
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => void handleSyncAll()}
+            disabled={syncing || installations.length === 0}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <span>↻</span>
+            {syncing ? "Refreshing..." : "Refresh"}
+          </button>
+        </div>
+
+        <div className="grid divide-y divide-slate-100 md:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+          {installations.slice(0, 3).map((installation) => (
+            <div             
+              className="flex items-center gap-3 px-5 py-4 transition hover:bg-slate-50"
+            >
+              {/* ICON PLACEHOLDER: GitHub icon */}
+              <img src={githubIcon3} alt="" className="h-8 w-8 invert" />
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="truncate text-xs font-bold text-slate-900">
+                    @{installation.account_login}
+                  </p>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      installation.is_suspended
+                        ? "bg-red-50 text-red-600"
+                        : "bg-emerald-50 text-emerald-700"
+                    }`}
+                  >
+                    {installation.is_suspended ? "Suspended" : "Active"}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[10px] text-slate-500">
+                  ID: {installation.installation_id}
+                </p>
+              </div>
+            </div>
+          ))}
+
+          <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-emerald-50/40 to-emerald-50 px-5 py-4">
+            <div className="flex items-center gap-2.5">
+              {/* ICON PLACEHOLDER: Info icon */}
+              <img src={infoIcon} alt="" className="h-4 w-4" />
+            
+              <div>
+                <p className="text-xs font-semibold text-slate-900">
+                  {syncMessage || "Repositories are up to date!"}
+                </p>
+                <p className="text-[10px] text-slate-500">
+                  Manage details in GitHub Manager
+                </p>
+              </div>
+            </div>
+            {/* ICON PLACEHOLDER: Check circle icon */}
+            <img src={checkCircleIcon} alt="" className="h-6 w-6" />
+            
+          </div>
+        </div>
       </section>
     </div>
   );
