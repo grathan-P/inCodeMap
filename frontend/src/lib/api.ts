@@ -1,3 +1,4 @@
+
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   "http://localhost:8000/api/v1";
@@ -22,6 +23,18 @@ export interface GitHubInstallation {
   updated_at: string;
 }
 
+export interface Repository {
+  id: number;
+  github_repo_id?: number;
+  name: string;
+  full_name: string;
+  description: string | null;
+  private: boolean;
+  default_branch: string;
+  html_url: string;
+  language?: string | null;
+}
+
 export interface RepositoryImport {
   import_id: number;
   repository_id: number;
@@ -37,21 +50,32 @@ export interface RepositoryImport {
   completed_at: string | null;
 }
 
+export interface ImportResult {
+  import_id: number;
+  repository: string;
+  branch: string;
+  commit_sha: string;
+  workspace_key: string;
+  file_count: number;
+  extracted_size: number;
+  status: string;
+}
+
 async function request<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const response = await fetch(
-    `${API_BASE_URL}${endpoint}`,
-    {
-      ...options,
-      credentials: "include",
-      headers: {
-        Accept: "application/json",
-        ...options.headers,
-      },
-    }
-  );
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    ...options,
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      ...(options.body
+        ? { "Content-Type": "application/json" }
+        : {}),
+      ...options.headers,
+    },
+  });
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
@@ -78,6 +102,52 @@ export const api = {
       installations: GitHubInstallation[];
     }>("/github/installations"),
 
+  getLiveRepositories: (installationId: number) =>
+    request<{
+      total_count: number;
+      repositories: Repository[];
+    }>(`/github/installations/${installationId}/repositories`),
+
+  syncRepositories: (installationId: number) =>
+    request<{
+      message: string;
+      total_count: number;
+      repositories: Repository[];
+    }>(`/github/installations/${installationId}/sync`, {
+      method: "POST",
+    }),
+
+  getSavedRepositories: (
+    installationId: number,
+    skip = 0,
+    limit = 50
+  ) =>
+    request<{
+      total: number;
+      skip: number;
+      limit: number;
+      repositories: Repository[];
+    }>(
+      `/github/installations/${installationId}/saved-repositories?skip=${skip}&limit=${limit}`
+    ),
+
+  importRepository: (
+    installationId: number,
+    repositoryId: number,
+    branch: string,
+    retentionPolicy: "keep_until_deleted" | "delete_after_analysis"
+  ) =>
+    request<ImportResult>(
+      `/github/installations/${installationId}/repositories/${repositoryId}/import`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          branch,
+          retention_policy: retentionPolicy,
+        }),
+      }
+    ),
+
   getImports: (skip = 0, limit = 20) =>
     request<{
       total: number;
@@ -88,7 +158,9 @@ export const api = {
 };
 
 export function startGithubLogin() {
-  window.location.assign(
-    `${API_BASE_URL}/auth/github/login`
-  );
+  window.location.assign(`${API_BASE_URL}/auth/github/login`);
+}
+
+export function startGithubAppInstallation() {
+  window.location.assign(`${API_BASE_URL}/github/connect`);
 }
