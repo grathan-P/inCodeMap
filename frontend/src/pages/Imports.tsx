@@ -32,9 +32,53 @@ export default function Imports() {
   const [skip, setSkip] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [notice, setNotice] = useState("");
 
   const limit = 20;
 
+  const handleDelete = async (item: RepositoryImport) => {
+  if (item.retention_policy !== "keep_until_deleted") {
+    setError("This workspace is not configured for manual deletion.");
+    return;
+  }
+
+  const confirmed = window.confirm(
+    `Permanently delete ${item.repository_name} (${item.branch})?\n\n` +
+    "This removes the extracted workspace files and indexed metadata. " +
+    "This action cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  setDeletingId(item.import_id);
+  setError("");
+  setNotice("");
+
+  try {
+    await api.deleteImport(item.import_id);
+
+    setNotice(`${item.repository_name} workspace deleted successfully.`);
+
+    // Reload current page and update the total.
+    const result = await api.getImports(skip, limit);
+
+    if (result.imports.length === 0 && skip > 0) {
+      setSkip(Math.max(0, skip - limit));
+    } else {
+      setImports(result.imports);
+      setTotal(result.total);
+    }
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "Unable to delete workspace."
+    );
+  } finally {
+    setDeletingId(null);
+  }
+};
   const loadImports = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -102,8 +146,8 @@ export default function Imports() {
             Repository imports
           </h2>
           <p className="mt-1.5 text-sm text-slate-500">
-            Track repository extraction and indexing operations.
-          </p>
+  Inspect imported repository storage, retention policies, and cleanup status.
+</p>
         </div>
 
         <button
@@ -136,6 +180,12 @@ export default function Imports() {
         </div>
       )}
 
+      {notice && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
+          {notice}
+        </div>
+      )}
+
       <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-6 py-4">
           <h3 className="font-bold text-slate-900">Import history</h3>
@@ -162,7 +212,7 @@ export default function Imports() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-3">
                     <p className="font-bold text-slate-900">
-                      Import #{item.import_id}
+                      {item.repository_name}
                     </p>
 
                     <span
@@ -211,6 +261,17 @@ export default function Imports() {
                     </p>
                   </div>
                 </div>
+                {item.retention_policy === "keep_until_deleted" && (
+  <button
+    onClick={() => void handleDelete(item)}
+    disabled={deletingId !== null}
+    className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+  >
+    {deletingId === item.import_id
+      ? "Deleting..."
+      : "Delete workspace"}
+  </button>
+)}
               </div>
             ))}
           </div>

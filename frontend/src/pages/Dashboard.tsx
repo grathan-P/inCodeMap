@@ -19,9 +19,10 @@ import sparklesIcon from "../assets/sparkles.png";
 // import branchIcon from "../assets/branch.png";
 // import alertIcon from "../assets/alert.png";
 import syncIcon from "../assets/sync.png";
-import checkCircleIcon from "../assets/check-circle.png";
-import infoIcon from "../assets/info.png";
+//import checkCircleIcon from "../assets/check-circle.png";
+//import infoIcon from "../assets/info.png";
 import githubIcon3 from "../assets/github3.png";
+import disconnectIcon from "../assets/disconnect.png";
 
 function formatBytes(bytes: number) {
   if (bytes === 0) return "0 Bytes";
@@ -40,6 +41,39 @@ export default function Dashboard() {
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState("");
   const [error, setError] = useState("");
+  const [disconnectingId, setDisconnectingId] = useState<number | null>(null);
+
+  const handleDisconnect = async (installation: GitHubInstallation) => {
+  const confirmed = window.confirm(
+    `Disconnect @${installation.account_login} from inCodeMap?\n\n` +
+      "This removes the local GitHub connection. " +
+      "It does NOT uninstall the GitHub App from GitHub. " +
+      "Existing imported workspaces will be preserved."
+  );
+
+  if (!confirmed) return;
+
+  setDisconnectingId(installation.installation_id);
+  setError("");
+  setSyncMessage("");
+
+  try {
+    await api.disconnectInstallation(installation.installation_id);
+
+    setInstallations((prev) =>
+      prev.filter((item) => item.installation_id !== installation.installation_id)
+    );
+    setSyncMessage(`@${installation.account_login} disconnected.`);
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "Unable to disconnect GitHub installation."
+    );
+  } finally {
+    setDisconnectingId(null);
+  }
+};
 
   useEffect(() => {
     let active = true;
@@ -152,6 +186,12 @@ export default function Dashboard() {
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           {error}
+        </div>
+      )}
+
+      {syncMessage && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
+          {syncMessage}
         </div>
       )}
 
@@ -379,13 +419,29 @@ export default function Dashboard() {
           </button>
         </div>
 
+        {/* Replaced from here down to </section> */}
         <div className="grid divide-y divide-slate-100 md:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
           {installations.slice(0, 3).map((installation) => (
-            <div             
-              className="flex items-center gap-3 px-5 py-4 transition hover:bg-slate-50"
+            <div
+              key={installation.installation_id}
+              className="group relative flex items-center gap-3 px-5 py-4 pr-10 transition hover:bg-slate-50"
             >
+              {/* Delete / Disconnect Icon in Top-Right Corner */}
+              <button
+                type="button"
+                onClick={() => void handleDisconnect(installation)}
+                disabled={disconnectingId !== null}
+                title={`Disconnect @${installation.account_login}`}
+                aria-label={`Disconnect @${installation.account_login}`}
+                className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {/* ICON PLACEHOLDER: Replace with your delete/trash icon from src/assets/ */}
+                <img src={disconnectIcon} alt="" className="h-6 w-7" />
+                
+              </button>
+
               {/* ICON PLACEHOLDER: GitHub icon */}
-              <img src={githubIcon3} alt="" className="h-8 w-8 invert" />
+              <img src={githubIcon3} alt="" className="h-8 w-8 shrink-0 invert" />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <p className="truncate text-xs font-bold text-slate-900">
@@ -407,25 +463,7 @@ export default function Dashboard() {
               </div>
             </div>
           ))}
-
-          <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-emerald-50/40 to-emerald-50 px-5 py-4">
-            <div className="flex items-center gap-2.5">
-              {/* ICON PLACEHOLDER: Info icon */}
-              <img src={infoIcon} alt="" className="h-4 w-4" />
-            
-              <div>
-                <p className="text-xs font-semibold text-slate-900">
-                  {syncMessage || "Repositories are up to date!"}
-                </p>
-                <p className="text-[10px] text-slate-500">
-                  Manage details in GitHub Manager
-                </p>
-              </div>
-            </div>
-            {/* ICON PLACEHOLDER: Check circle icon */}
-            <img src={checkCircleIcon} alt="" className="h-6 w-6" />
-            
-          </div>
+          
         </div>
       </section>
     </div>

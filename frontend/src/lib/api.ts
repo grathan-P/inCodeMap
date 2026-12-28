@@ -21,6 +21,7 @@ export interface GitHubInstallation {
   is_suspended: boolean;
   created_at: string;
   updated_at: string;
+  is_connected: boolean;
 }
 
 export interface Repository {
@@ -48,6 +49,7 @@ export interface RepositoryImport {
   cleanup_status: string;
   created_at: string;
   completed_at: string | null;
+  repository_name: string;
 }
 
 export interface ImportResult {
@@ -155,6 +157,23 @@ export const api = {
       limit: number;
       imports: RepositoryImport[];
     }>(`/repositories/imports?skip=${skip}&limit=${limit}`),
+
+    deleteImport: (importId: number) =>
+      request<{ message: string; import_id: number }>(
+        `/repositories/imports/${importId}`,
+        {
+          method: "DELETE",
+        }
+      ),
+
+    disconnectInstallation: (installationId: number) =>
+      request<{
+        message: string;
+        installation_id: number;
+        workspaces_preserved: boolean;
+      }>(`/github/installations/${installationId}`, {
+        method: "DELETE",
+      }),
 };
 
 export function startGithubLogin() {

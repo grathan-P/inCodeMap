@@ -54,18 +54,40 @@ def get_owned_installation(
     installation = db.scalar(
         select(GitHubInstallation).where(
             GitHubInstallation.installation_id == installation_id,
-            GitHubInstallation.user_id == user_id
+            GitHubInstallation.user_id == user_id,
+            GitHubInstallation.is_connected.is_(True)
         )
     )
 
     if not installation:
         raise HTTPException(
             status_code=404,
-            detail="Installation not found."
+            detail="Connected GitHub installation not found."
         )
 
     return installation
 
+@router.delete("/installations/{installation_id}")
+def disconnect_github_installation(
+    installation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    installation = get_owned_installation(
+        db,
+        installation_id,
+        current_user.id
+    )
+
+    installation.is_connected = False
+
+    db.commit()
+
+    return {
+        "message": "GitHub installation disconnected locally.",
+        "installation_id": installation_id,
+        "workspaces_preserved": True
+    }
 
 @router.get("/installations")
 def list_github_installations(
@@ -75,7 +97,8 @@ def list_github_installations(
     installations = db.scalars(
         select(GitHubInstallation)
         .where(
-            GitHubInstallation.user_id == current_user.id
+            GitHubInstallation.user_id == current_user.id,
+            GitHubInstallation.is_connected.is_(True)
         )
         .order_by(
             GitHubInstallation.created_at.desc()
@@ -164,6 +187,7 @@ async def github_setup(
                 cookie_nonce
             )
         ):
+            installation.is_connected = True
             raise ValueError("Invalid installation state.")
 
     except (BadSignature, SignatureExpired, ValueError):

@@ -11,6 +11,12 @@ from app.models.github_installation import GitHubInstallation
 from app.models.repository_import import RepositoryImport
 from app.models.repository_file import RepositoryFile
 
+import shutil
+
+from pathlib import Path
+
+from app.core.config import settings
+from app.models.repository import Repository
 
 router = APIRouter(
     prefix="/repositories",
@@ -52,12 +58,15 @@ def list_repository_imports(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-
     query = (
-        select(RepositoryImport)
+        select(RepositoryImport, Repository.full_name)
         .join(
             GitHubInstallation,
             RepositoryImport.installation_id == GitHubInstallation.id
+        )
+        .join(
+            Repository,
+            RepositoryImport.repository_id == Repository.id
         )
         .where(
             GitHubInstallation.user_id == current_user.id
@@ -67,7 +76,7 @@ def list_repository_imports(
         .limit(limit)
     )
 
-    records = db.scalars(query).all()
+    records = db.execute(query).all()
 
     total = db.scalar(
         select(func.count(RepositoryImport.id))
@@ -88,6 +97,7 @@ def list_repository_imports(
             {
                 "import_id": record.id,
                 "repository_id": record.repository_id,
+                "repository_name": repository_name,
                 "installation_id": record.installation_id,
                 "branch": record.branch_name,
                 "commit_sha": record.commit_sha,
@@ -99,10 +109,9 @@ def list_repository_imports(
                 "created_at": record.created_at,
                 "completed_at": record.completed_at
             }
-            for record in records
+            for record, repository_name in records
         ]
     }
-
 
 @router.get("/imports/{import_id}")
 def get_import_status(
@@ -245,4 +254,87 @@ def get_repository_statistics(
             }
             for category, count in category_stats
         ]
+    }
+
+@router.delete("/imports/{import_id}")
+def delete_repository_import(
+    import_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    imported = get_owned_import(
+        db,
+        import_id,
+        current_user.id
+    )
+
+    if imported.retention_policy != "keep_until_deleted":
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Manual deletion is only available for "
+                "keep_until_deleted imports."
+            )
+        )
+
+    if imported.status in ("pending", "extracting", "indexing"):
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot delete an import while processing is active."
+        )
+
+    workspace_root = settings.workspace_root.resolve()
+
+    workspace_path = workspace_root / imported.workspace_key
+
+    # Refuse symlinks and paths outside the workspace root.
+    if workspace_path.is_symlink():
+        raise HTTPException(
+            status_code=400,
+            detail="Unsafe workspace path."
+        )
+
+    try:
+        resolved_path = workspace_path.resolve(strict=False)
+        resolved_path.relative_to(workspace_root)
+    except (ValueError, OSError):
+        raise HTTPException(
+            status_code=400,
+            detail="Workspace path is outside the permitted directory."
+        )
+
+    if resolved_path == workspace_root:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid workspace path."
+        )
+
+    # Remove the physical workspace first.
+    try:
+        if workspace_path.exists():
+            shutil.rmtree(workspace_path)
+    except OSError:
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to remove workspace files."
+        )
+
+    # RepositoryFile rows are removed through the database
+    # foreign-key ON DELETE CASCADE.
+    try:
+        db.delete(imported)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Workspace files were removed, but database cleanup failed. "
+                "Please contact the administrator."
+            )
+        )
+
+    return {
+        "message": "Repository workspace deleted successfully.",
+        "import_id": import_id
     }

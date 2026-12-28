@@ -46,6 +46,7 @@ const [retention, setRetention] = useState<RetentionPolicy>("delete_after_analys
     (location.state as { notice?: string } | null)?.notice || ""
   );
 
+
   const loadInstallations = useCallback(async () => {
     const result = await api.getInstallations();
     setInstallations(result.installations);

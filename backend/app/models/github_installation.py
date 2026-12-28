@@ -67,3 +67,10 @@ class GitHubInstallation(Base):
         server_default=func.now(),
         onupdate=func.now()
     )
+
+    is_connected: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
+        server_default="true",
+        nullable=False
+    )
