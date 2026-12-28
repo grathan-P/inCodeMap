@@ -243,7 +243,7 @@ const [retention, setRetention] = useState<RetentionPolicy>("delete_after_analys
           )}
 
           {/* Connected Installations */}
-          <section>
+          <section className="shrink-0">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">
                 Connected Installations
@@ -290,7 +290,7 @@ const [retention, setRetention] = useState<RetentionPolicy>("delete_after_analys
                 </button>
               </div>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+              <div className="grid max-h-[140px] gap-3 overflow-y-auto pr-1 sm:grid-cols-2 md:grid-cols-3">
                 {installations.map((installation) => {
                   const isSelected =
                     selectedInstallation === installation.installation_id;
