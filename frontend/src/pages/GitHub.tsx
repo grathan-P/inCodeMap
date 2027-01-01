@@ -290,7 +290,7 @@ const [retention, setRetention] = useState<RetentionPolicy>("delete_after_analys
                 </button>
               </div>
             ) : (
-              <div className="grid max-h-[140px] gap-3 overflow-y-auto pr-1 sm:grid-cols-2 md:grid-cols-3">
+              <div className="grid max-h-[140px] gap-3 overflow-y-auto pr-1 sm:grid-cols-2 md:grid-cols-3">N
                 {installations.map((installation) => {
                   const isSelected =
                     selectedInstallation === installation.installation_id;
